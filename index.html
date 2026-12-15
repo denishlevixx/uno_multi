@@ -114,7 +114,7 @@ body.match{background:radial-gradient(ellipse at 50% 55%,#c71921 0,#930819 48%,#
 .board.choosing .notice button{padding:5px 12px;font-size:13px;box-shadow:none;margin-bottom:0}
 .board .hand .chosen{outline:3px solid #74ffea;transform:translateY(-2vh);z-index:4}
 .board.choosing .deck{pointer-events:none;opacity:.35}
-@media(max-width:600px){.board.choosing .notice{max-width:36vw;font-size:11px;padding:5px}}</style>
+@media(max-width:600px){.board.choosing .notice{max-width:36vw;font-size:11px;padding:5px}}.board.picking .notice{background:#201022;border:2px solid #74ffea;color:white;z-index:4;max-width:48vw}.board.picking .notice strong{color:#74ffea}@media(max-width:600px){.board.picking .notice{font-size:11px;top:39%;max-width:68vw;width:65vw}}</style>
 <main><div id="app"></div><p id="err" role=alert></p></main><dialog id="pick"></dialog>
 <script>
 const $=x=>document.getElementById(x),app=$('app'),dlg=$('pick'),colors=['sky','mint','coral','gold']
@@ -259,7 +259,7 @@ function animateMove(old){
  let base=0
  for(const e of s.events||[]){
  if(e.id<=old.rev)continue
- if(e.c){
+ if(e.c||e.transfers.length){if(e.c){
  flight(e.actor===s.me&&origin?center(origin):who(e.actor),pile,base,0,1,e.c,460)
  hide(document.querySelector('.piles .card:last-child'),base+460)
  if(e.debt){
@@ -268,8 +268,8 @@ function animateMove(old){
  effect(ring,[{scale:'.2',opacity:1},{scale:'2.1',opacity:0}],base+340,710)
  setTimeout(()=>tone(115),(base+340)*1.45)
  }
- if(e.transfers.length){
- const swap=e.c.endsWith('7')
+ } if(e.transfers.length){
+ const swap=!e.c
  pop(swap?'SWAP!':e.dir===1?'↻ ROTATE':'↺ ROTATE',pile,base+370)
  for(const [a,b] of e.transfers){
  const n=Math.min(20,s.players[b].count)
@@ -293,7 +293,7 @@ function animateMove(old){
  }
 }
 
-function render(){ if(cancelSwap)cancelSwap()
+function render(){ 
  let {players:p,me:m,host,code,top,rules:r,turn:t,win}=s,h=m===host,lock=h?'':'disabled',mine=m===t
  let html=bar(top?(r.mercy?'No Mercy':'Classic')+' · '+code:'Private room')
  function seat(x,j){
@@ -327,13 +327,13 @@ function render(){ if(cancelSwap)cancelSwap()
  html+=`<div class=rival id="seat${j}" style="--x:${x}%;--y:${y}%;--mobile:${mobile}%;--angle:${u*21}deg">${tag(j)}<div class=backs>${p[j].rank?'':'<u>RUSH</u>'.repeat(Math.min(7,p[j].count))}</div></div>`
  })
  if(previous?.top&&previous.top!==top)lastTop=previous.top
- html+=`<button class="card deck" aria-label="Draw" ${mine&&!auto&&!s.forced?'':'disabled'} onclick="if(!cancelSwap)send('draw')">DRAW</button>
+ html+=`<button class="card deck" aria-label="Draw" ${mine&&!auto&&!s.pending&&!s.forced?'':'disabled'} onclick="send('draw')">DRAW</button>
  <div class=piles style="--dir:normal"><div class=orbit style="scale:${s.dir} 1"><svg viewBox="0 0 200 200"><defs><linearGradient id=shine><stop stop-color="#ff5010" stop-opacity="0"/><stop offset="1" stop-color="#ffff91"/></linearGradient></defs><g id=arc fill="url(#shine)"><path d="M24 65 Q95 -30 178 55 L185 45 L190 80 L158 66 L169 61 Q100 -8 24 65"/></g><use href="#arc" transform="rotate(180 100 100)"/></svg></div>${lastTop?card(lastTop).replace('card ','card under '):''}${card(top)}</div>
  <div class=notice>${mine?(auto?'Bot playing for you':'Your turn'):esc(p[t].name)+'’s turn'} · <b class="${s.color}">${s.color}</b><br>${esc(s.note)}${s.debt?' · Draw '+s.debt:''}</div>${tag(m)}<div class=controls>`
  if(p[m].rank)html+='<b>Rank #'+p[m].rank+' · Watching</b>'
  else if(auto)html+='<button class=go onclick="send(\'resume\')">I’m back</button>'
  else{
- if(r.call)html+=`<button class="${called?'go':''}" onclick="called=!called;render()">${called?'✓ ':''}LAST!</button>`
+ if(!s.pending&&r.call)html+=`<button class="${called?'go':''}" onclick="called=!called;render()">${called?'✓ ':''}LAST!</button>`
  if(s.open!=null&&s.open!=m)html+='<button onclick="send(\'catch\')">Catch +2</button>'
  }
  html+='</div><div class=hand>'+(p[m].rank?'':s.hand.map(([c,ok],i)=>card(c,i,ok&&!auto)).join(''))+'</div></div>'
@@ -349,6 +349,10 @@ function render(){ if(cancelSwap)cancelSwap()
  el.style.setProperty('--tilt',d*9+'deg');el.style.setProperty('--lift',d*d*15+'px')
  
  })
+ if(top&&!win&&s.pending&&mine&&!p[m].auto){
+ const state=s
+ setTimeout(()=>{if(s===state)selectOpponent()},motion&&s.events?.some(e=>e.c?.endsWith('7'))?680:0)
+ }
  if(old===s)return
  if(!old?.top&&top||!old||win){if(motion)app.animate([{opacity:0},{opacity:1}],300)}
  if(win&&motion)for(let i=0;i<60;i++){let e=document.createElement('div');e.className=colors[i%4];e.style.cssText='position:fixed;top:-15px;width:9px;height:15px;pointer-events:none;left:'+Math.random()*100+'%';document.body.append(e);e.animate([{transform:'none'},{transform:'translateY(110vh) rotate(740deg)'}],{duration:1600+Math.random()*1400,delay:Math.random()*600}).onfinish=()=>e.remove()}
@@ -358,52 +362,26 @@ function render(){ if(cancelSwap)cancelSwap()
 async function copyCode(el){try{await navigator.clipboard.writeText(location.origin+"/#"+s.code);el.textContent='Copied!'}catch{prompt('Copy invite link',location.origin+'/#'+s.code)}}
 
 function rule(key,value){send('rules',{key,value})}
-let cancelSwap=null
-function selectOpponent(i){
- const state=s, board=document.querySelector('.board'),notice=board.querySelector('.notice')
- const selected=board.querySelectorAll('.hand button')[i]
- const saved=notice.innerHTML
- const listeners=new AbortController(),opt={signal:listeners.signal}
- board.classList.add('choosing')
- selected.classList.add('chosen')
- notice.innerHTML='<div role="status">Tap a name or cards to swap</div><button type="button">Cancel</button>'
- const targets=[]
- function clear(){
- listeners.abort()
- board.classList.remove('choosing')
- selected.classList.remove('chosen')
- notice.innerHTML=saved
- for(const seat of targets){
- seat.classList.remove('trade')
- for(const attr of ['role','tabindex','aria-label'])seat.removeAttribute(attr)
- }
- cancelSwap=null
- }
- cancelSwap=()=>{clear();origin=null;selected.focus({preventScroll:true})}
- notice.querySelector('button').onclick=cancelSwap
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.open)cancelSwap()},opt)
+function selectOpponent(){
+ const board=document.querySelector('.board'),notice=board.querySelector('.notice')
+ board.classList.add('picking')
+ notice.setAttribute('role','status')
+ notice.innerHTML='<strong>7 · Who do you want to swap with?</strong><br>Tap their name or cards'
  s.players.forEach((p,j)=>{
  if(p.rank||j===s.me)return
  const seat=$('seat'+j)
- targets.push(seat)
  seat.classList.add('trade')
  seat.tabIndex=0
  seat.setAttribute('role','button')
  seat.setAttribute('aria-label','Swap with '+p.name+' · '+p.count+' cards')
- function choose(){
- if(state!==s||!cancelSwap)return
- clear()
- send('play',{i,call:called,target:j})
- }
- seat.addEventListener('click',choose,opt)
- seat.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}},opt)
+ seat.onclick=()=>send('swap',{target:j})
+ seat.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();seat.click()}}
  })
 }
 function play(i){
- if(cancelSwap){const same=document.querySelectorAll('.hand button')[i].classList.contains('chosen');cancelSwap();if(same)return}
  origin=document.querySelectorAll(".hand button")[i].getBoundingClientRect()
  const c=s.hand[i][0]
- if(c.endsWith('7')&&s.rules.swap&&s.hand.length>1)return selectOpponent(i)
+ 
  if(c[0]!=='*')return send('play',{i,call:called})
  dlg.innerHTML='<h2>Choose colour</h2>'
  colors.forEach(v=>{let el=document.createElement('button');el.textContent=v;el.className=v;el.style.color='#181426';el.onclick=()=>{dlg.close();send('play',{i,call:called,color:v})};dlg.append(el)})
@@ -413,6 +391,8 @@ function play(i){
 if(location.hash&&s&&location.hash.slice(1)!==s.code)s=null; if(s)send('state');else home()
 setInterval(()=>{if(s)send('state')},350)
 </script>
+
+
 
 
 

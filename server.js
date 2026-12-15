@@ -24,20 +24,28 @@ function move(r,b,me=r.turn){
  const c=b.a==='play'?r.p[me].h[b.i]:null
  applyMove(r,b,me)
  let transfers=[]
- if(c?.endsWith('7')&&r.rules.swap&&!r.p[me].rank){
+ if(b.a==='swap'){
  transfers=[[me,b.target],[b.target,me]]
  }
  if(c?.endsWith('0')&&r.rules.rotate&&!r.win){
  let ids=r.p.map((x,i)=>x.rank?null:i).filter(i=>i!==null)
  transfers=ids.map((id,i)=>[id,ids[(i+r.dir+ids.length)%ids.length]])
  }
- const draw=c?0:r.p[recipient].h.length-before[recipient]
+ const draw=c||b.a==='swap'?0:r.p[recipient].h.length-before[recipient]
  const fx={id:r.rev+1,actor:me,c,recipient,draw,transfers,debt:r.debt,next:r.turn,dir:r.dir}
  r.events=[...(r.events||[]),fx].slice(-6)
 }
 
 function applyMove(r,b,me=r.turn){
  let p=r.p[me],h=p.h,c=h[b.i],v=c?.at(-1)
+ if(r.pending){
+  const q=r.p[b.target]
+  check(b.a==='swap'&&me===r.turn&&Number.isInteger(b.target)&&q&&q!==p&&!q.rank)
+  p.h=q.h;q.h=h;r.pending=false
+  r.note=p.name+' swapped with '+q.name
+  advance(r)
+  return
+ }
  if(b.a=='catch'){
  let q=r.p[r.open];check(q&&q!==p&&!p.rank&&!q.rank)
  r.open=null;take(r,q,2);r.note=q.name+' caught · +2'
@@ -58,7 +66,7 @@ function applyMove(r,b,me=r.turn){
  }
  check(b.a=='play'&&Number.isInteger(b.i)&&c&&legal(r,c)&&(me===r.turn||jump(r,me,c))&&(!r.forced||b.i===h.length-1))
  if(c[0]=='*')check(colors.includes(b.color))
- if(v=='7'&&r.rules.swap&&h.length>1)check(Number.isInteger(b.target)&&r.p[b.target]&&!r.p[b.target].rank&&b.target!=me)
+
  r.turn=me;r.forced=false;r.open=null
  r.top=c;r.color=c[0]=='*'?b.color:c.slice(0,-1)
  h.splice(b.i,1)
@@ -66,7 +74,7 @@ function applyMove(r,b,me=r.turn){
  if(v=='A')p.h=h=h.filter(x=>!x.startsWith(r.color))
  if(!h.length)finish(r,p)
  if(r.win)return
- if(!p.rank&&v=='7'&&r.rules.swap){let q=r.p[b.target];p.h=q.h;q.h=h;r.note+=' · swapped with '+q.name}
+ if(!p.rank&&v=='7'&&r.rules.swap){r.pending=true;r.note=p.name+' played 7 · choosing a player';return}
  if(v=='0'&&r.rules.rotate){let a=active(r),hands=a.map(x=>x.h);a.forEach((x,i)=>x.h=hands[(i-r.dir+a.length)%a.length]);r.note+=' · hands rotated'}
  if(h.length===1&&p.h===h&&r.rules.call&&!b.call&&!p.bot)r.open=me
  if(v=='R')r.dir*=-1
@@ -82,7 +90,7 @@ function update(r,newTurn=true){
  if(p.bot||p.auto){
  r.timer=setTimeout(()=>{
  let h=p.h,i=r.forced?h.length-1:h.findIndex(c=>legal(r,c))
- move(r,{a:i<0?'draw':'play',i,color:pick(colors),call:true,target:pick(r.p.map((x,j)=>!x.rank&&j!==r.turn?j:null).filter(j=>j!==null))});update(r)
+ move(r,{a:r.pending?'swap':i<0?'draw':'play',i,color:pick(colors),call:true,target:pick(r.p.map((x,j)=>!x.rank&&j!==r.turn?j:null).filter(j=>j!==null))});update(r)
  },r.events?.at(-1)?.transfers.length?2800:2150)}
 }
 setInterval(()=>{
@@ -130,7 +138,7 @@ function action(b){
  if(!P.some(x=>!x.bot)){clearTimeout(r.timer);rooms.delete(code);return {}}
  }else if(a=='start'||a=='reset'||a=='rules'){
  check(me===P.findIndex(x=>!x.bot))
- if(a=='reset'){Object.assign(r,{top:null,win:null,note:'',debt:0});P.forEach(x=>{x.auto=false;x.h=[];x.rank=0;x.out=false})}
+ if(a=='reset'){Object.assign(r,{pending:false,top:null,win:null,note:'',debt:0});P.forEach(x=>{x.auto=false;x.h=[];x.rank=0;x.out=false})}
  else{
  check(!r.top)
  if(a=='rules'){
@@ -141,18 +149,18 @@ function action(b){
  check(P.length>=2,'Invite someone or add a bot')
  P.forEach(x=>x.h=Array.from({length:r.rules.size},()=>deal(r)))
  let color=pick(colors)
- Object.assign(r,{events:[],first:1,last:P.length,forced:false,open:null,turn:0,dir:1,top:color+crypto.randomInt(10),color,debt:0,penalty:false,note:'Match colour or symbol'})
+ Object.assign(r,{pending:false,events:[],first:1,last:P.length,forced:false,open:null,turn:0,dir:1,top:color+crypto.randomInt(10),color,debt:0,penalty:false,note:'Match colour or symbol'})
  }}
  }else if(a!='state'){
  check(!player.auto&&r.top&&!r.win&&r.rev===b.rev)
  move(r,b,me)
  }}
  r.time=Date.now()
- if(a!='state')update(r,['start','draw','play'].includes(a))
+ if(a!='state')update(r,['start','draw','play','swap'].includes(a))
  let me=P.findIndex(x=>x.id===id)
  if(me<0)return {}
  let {rev,rules,turn,top,color,debt,win,note,dir}=r
- return {events:(r.events||[]).filter(e=>e.id>(b.rev||0)),left:Math.max(0,30000-Date.now()+r.started),open:r.open,forced:r.forced,code,id,me,host:P.findIndex(x=>!x.bot),rev,rules,turn,top,color,debt,win,note,dir,players:P.map(x=>({name:x.name,bot:x.bot,auto:x.auto,rank:x.rank,out:x.out,count:x.h.length})),hand:P[me].h.map((c,i)=>[c,!!top&&!win&&(turn===me&&(!r.forced||i===P[me].h.length-1)&&legal(r,c)||jump(r,me,c))])}
+ return {pending:!!r.pending,events:(r.events||[]).filter(e=>e.id>(b.rev||0)),left:Math.max(0,30000-Date.now()+r.started),open:r.open,forced:r.forced,code,id,me,host:P.findIndex(x=>!x.bot),rev,rules,turn,top,color,debt,win,note,dir,players:P.map(x=>({name:x.name,bot:x.bot,auto:x.auto,rank:x.rank,out:x.out,count:x.h.length})),hand:P[me].h.map((c,i)=>[c,!!top&&!win&&!r.pending&&(turn===me&&(!r.forced||i===P[me].h.length-1)&&legal(r,c)||jump(r,me,c))])}
 }
 setInterval(()=>{for(let [k,r] of rooms)if(Date.now()-r.time>7200000)rooms.delete(k)},60000).unref()
 const port=Number(process.env.PORT||4174)
@@ -165,6 +173,7 @@ http.createServer(async(req,res)=>{
  res.end(JSON.stringify(action(JSON.parse(s))))
  }catch(e){res.end(JSON.stringify({error:e.message}))}
 }).listen(port,'0.0.0.0',()=>{console.log('http://localhost:'+port);for(let x of Object.values(require('os').networkInterfaces()).flat())if(!x.internal&&x.family=='IPv4')console.log('Wi-Fi: http://'+x.address+':'+port)})
+
 
 
 
