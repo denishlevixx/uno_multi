@@ -60,7 +60,25 @@ body.match{background:radial-gradient(ellipse at 50% 52%,#bc0806,#770202 66%,#49
 @media(max-aspect-ratio:5/4){.crowded .rival{gap:1px}.crowded .notice{top:39%}}
 @media(prefers-reduced-motion:reduce){.orbit svg{animation:none}}
 .guest{max-width:375px;margin:12px auto}.guest label{background:none;justify-content:center;margin:0;padding:3px;color:#ffe56a;font-size:16px}.guest>div{display:flex;align-items:center;justify-content:center}.guest input,.guest #nick{width:58%;text-align:center;border:2px solid #fff8;padding:11px}.guest button{font-size:14px;padding:12px 9px}dialog #room{width:55%;text-align:center;text-transform:uppercase}
-</style>
+body.match{background:radial-gradient(ellipse at 50% 55%,#c71921 0,#930819 48%,#480517 100%)}
+.match:before{display:block;opacity:.22;background:repeating-linear-gradient(115deg,#fff1 0 1px,transparent 1px 5px),repeating-linear-gradient(25deg,#0001 0 1px,transparent 1px 5px)}
+.board .card,.flight .card{background-image:linear-gradient(142deg,#ffffff52 0%,transparent 36%,#0002 90%);box-shadow:inset 0 0 0 2px #0002,0 5px 0 #300913,0 10px 15px #20021566;font-weight:1000;text-shadow:0 3px #0007}
+.board .wild,.flight .wild{background:conic-gradient(from 25deg,#ff3353,#ffbb00,#00bb73,#199dff,#ff3353)}
+.board .card:not(.deck):after,.flight .card:after{display:block;inset:18% 12%;border:2px solid #fffa;background:linear-gradient(130deg,#fff4,#fff0);border-radius:50% 15%;transform:rotate(25deg)}
+.board .hand .card:enabled{box-shadow:0 0 0 2px #ffe367,0 0 18px #ffbd3777,inset 0 0 12px #fff4}
+.board .deck{background:linear-gradient(145deg,#130e23 36%,#ee273d 37% 63%,#160d22 64%);box-shadow:3px 4px #fff,5px 6px #999,8px 10px #fff,12px 15px #d1b7be,17px 24px 14px #38021288}
+.flight,.impact,.blast{position:fixed;pointer-events:none;z-index:40;top:0;left:0}
+.flight{width:clamp(42px,5.3vw,84px);aspect-ratio:.69}
+.flight .card,.backface{width:100%;height:100%;margin:0;font-size:clamp(19px,2.6vw,40px)}
+.backface{display:grid;place-items:center;border-radius:9px;border:3px solid white;box-shadow:0 9px 20px #23000c77;background:linear-gradient(152deg,#160f25 35%,#fd2646 36% 64%,#150d21 65%);font:italic 1000 clamp(11px,1.4vw,22px) system-ui;color:#ffeb58;text-shadow:1px 2px black}
+.impact,.blast{transform:translate(-50%,-50%);transform-origin:0 0;white-space:nowrap;font:italic 1000 clamp(25px,4.5vw,70px)/1 system-ui;letter-spacing:-.05em;color:#ffe363;text-shadow:0 4px #4c0520,0 8px 18px #300118;-webkit-text-stroke:1px #3f1025}
+.blast{width:16vmin;height:16vmin;border:6px solid #ffeb67;border-radius:50%;box-shadow:0 0 24px #ffcf36}
+.current strong{box-shadow:0 0 18px #ffaf3280}.board .notice{padding:6px 14px;border-radius:14px;background:#32081966;z-index:2}
+.board .tag q{border-radius:25%;background:radial-gradient(circle at 35% 37%,white 8%,transparent 9%),radial-gradient(circle at 65% 37%,white 8%,transparent 9%),radial-gradient(ellipse at 50% 62%,#18142a 16%,transparent 17%),linear-gradient(155deg,#ff7756,#bc184d);box-shadow:0 4px 0 #420616}
+.board .rival:nth-child(even) q{filter:hue-rotate(195deg)}
+@media(max-aspect-ratio:5/4){.board .notice{font-size:12px;padding:4px 8px}.board .hand .card{font-size:6vw}}
+@media(prefers-reduced-motion:reduce){.board .orbit svg{animation:none}}
+@media(max-width:490px){.match header strong{max-width:100px;font-size:10px}.match header button{padding:5px;margin:1px}.match header{flex-wrap:nowrap}}</style>
 <main><div id="app"></div><p id="err" role=alert></p></main><dialog id="pick"></dialog>
 <script>
 const $=x=>document.getElementById(x),app=$('app'),dlg=$('pick'),colors=['sky','mint','coral','gold']
@@ -96,8 +114,8 @@ function tone(f=340){
 }
 document.addEventListener('click',()=>{audioCtx??=new AudioContext();tone()},true)
 function popup(html){dlg.innerHTML=html+'<br><button onclick="dlg.close()">Close</button>';dlg.showModal()}
-function help(){popup('<h2>How to play</h2><p>Match colour or symbol. ◆ picks a colour, ↻ reverses play and ⊘ skips a turn. Draw if stuck.</p><p>When enabled, tap LAST before playing down to one card. Catch a missed call for +2.</p><p>Empty your hand to lock your rank. Everyone else keeps playing.</p><p>No Mercy · 25 cards knocks you out. Stack equal or higher penalties. ≋ clears a colour and ↟ gives another turn.</p>')}
-function bar(title){return `<header><nav><button aria-label="Menu" onclick="menu()">☰</button><strong>${title}</strong></nav><nav><button onclick="muted=!muted;localStorage.quiet=+muted;this.textContent=muted?'Sound off':'Sound on'">${muted?'Sound off':'Sound on'}</button>${s?'<button onclick="send(\'leave\')">Leave</button>':''}</nav></header>`}
+function help(){popup('<h2>How to play</h2><p>Match colour or symbol. ◆ picks a colour, ↻ reverses play and ⊘ skips a turn. Draw if stuck. With 7 enabled, choose a player to trade hands. With 0 enabled, all remaining hands pass in the direction of play.</p><p>When enabled, tap LAST before playing down to one card. Catch a missed call for +2.</p><p>Empty your hand to lock your rank. Everyone else keeps playing.</p><p>No Mercy · 25 cards knocks you out. Stack equal or higher penalties. ≋ clears a colour and ↟ gives another turn.</p>')}
+function bar(title){return `<header><nav><button aria-label="Menu" onclick="menu()">☰</button><strong>${title}</strong></nav><nav><button aria-label="Toggle card animations" onclick="localStorage.fx=localStorage.fx==='off'?'on':'off';this.textContent='FX '+localStorage.fx">FX ${localStorage.fx||'on'}</button><button onclick="muted=!muted;localStorage.quiet=+muted;this.textContent=muted?'Sound off':'Sound on'">${muted?'Sound off':'Sound on'}</button>${s?'<button onclick="send(\'leave\')">Leave</button>':''}</nav></header>`}
 function menu(){popup('<h2>Rush Club</h2><button onclick="help()">How to play</button>'+(s?.top&&!s.win&&s.host===s.me?'<button onclick="if(confirm(\'End this round for everyone?\'))send(\'reset\')">End round</button>':''))}
 function home(){document.body.classList.remove('match');
  const paths=['M12 12h29v40H12z M28 32h29m-9-9 9 9-9 9','M21 27a10 10 0 1 0 0-20 10 10 0 1 0 0 20 M5 53q0-19 16-19t16 19 M48 19v20m-10-10h20','M8 16h48v38H8z M32 16V6 M21 31v4m22-4v4M25 44h14']
@@ -119,6 +137,91 @@ async function startMenu(i){
 }
 function join(){$('nick').value=$('joinNick').value;let code=$('room').value.trim().toUpperCase();dlg.close();send('join',{code,name:nickname()})}
 const labels={mercy:'No Mercy · Club edition',stack:'Stack draw cards',swap:'7 · Swap hands',rotate:'0 · Rotate hands',until:'Draw until match + play',force:'Play a matching draw',jump:'Jump in · same colour & number',call:'Call LAST or risk +2'}
+/* Effects live outside the board so a state refresh cannot remove a flying card. */
+function animateMove(old){
+ const center=b=>b&&[b.left+b.width/2,b.top+b.height/2]
+ const at=sel=>center(document.querySelector(sel)?.getBoundingClientRect())
+ const pile=at('.piles'),deck=at('.deck')
+ if(!pile||!deck)return
+ const who=j=>j===s.me?at('.hand'):at('#seat'+j+' .backs')||at('#seat'+j)
+ if(old?.top&&s.events?.length)document.querySelectorAll('.flight,.impact,.blast').forEach(el=>el.remove())
+ function effect(el,frames,delay,duration){
+ document.body.append(el)
+ const a=el.animate(frames,{duration,delay,fill:'both',easing:'cubic-bezier(.2,.66,.32,1)'})
+ a.onfinish=()=>el.remove()
+ }
+ function flight(from,to,delay,index=0,total=1,face=null,duration=600){
+ if(!from||!to)return
+ let el=document.createElement('div')
+ el.className='flight'
+ if(face)el.innerHTML=card(face)
+ else el.innerHTML='<div class="backface">RUSH</div>'
+ const dx=to[0]-from[0],dy=to[1]-from[1],dist=Math.max(1,Math.hypot(dx,dy))
+ const bend=Math.min(dist*.29,innerHeight*.14),fan=total===1?0:(index-(total-1)/2)*Math.min(15,100/total)
+ function pose(x,y,a,k,flip){return 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) perspective(480px) rotate('+a+'deg) rotateY('+flip+'deg) scale('+k+')'}
+ effect(el,[
+ {transform:pose(...from,-15,.55,0),opacity:.2},
+ {transform:pose(from[0]+dx*.46-dy/dist*bend+fan,from[1]+dy*.46+dx/dist*bend,fan*.52,1.12,face?0:48),opacity:1,offset:.46},
+ {transform:pose(to[0]+fan,to[1],face?62:fan*.23,.8,0),opacity:1,offset:.94},
+ {transform:pose(to[0]+fan,to[1],0,.62,0),opacity:0}],delay,duration)
+ if(index%3===0&&total<=12)setTimeout(()=>tone(245+index*22),delay)
+ }
+ function pop(text,pos,delay=0){
+ if(!pos)return
+ let el=document.createElement('div');el.className='impact';el.textContent=text
+ el.style.left=Math.max(70,Math.min(innerWidth-70,pos[0]))+'px';el.style.top=Math.max(65,pos[1]-30)+'px'
+ effect(el,[{scale:'.2',opacity:0,rotate:'-14deg'},{scale:'1.19',opacity:1,offset:.22},{scale:'1',opacity:1,offset:.68},{translate:'0 -42px',opacity:0}],delay,1080)
+ }
+ function hide(el,ms){if(el)el.animate([{opacity:0},{opacity:0,offset:.85},{opacity:1}],{duration:ms})}
+ const own=document.querySelectorAll('.hand .card')
+ if(!old?.top){
+ s.players.forEach((p,j)=>{
+ const count=Math.min(p.count,12)
+ for(let k=0;k<count;k++){
+ const end=j===s.me?center(own[k]?.getBoundingClientRect()):who(j)
+ flight(deck,end,j*42+k*65,k,1,null,480)
+ if(j===s.me)hide(own[k],j*42+k*65+480)
+ }
+ })
+ return
+ }
+ let base=0
+ for(const e of s.events||[]){
+ if(e.id<=old.rev)continue
+ if(e.c){
+ flight(e.actor===s.me&&origin?center(origin):who(e.actor),pile,base,0,1,e.c,460)
+ hide(document.querySelector('.piles .card:last-child'),base+460)
+ if(e.debt){
+ pop('+'+e.debt,who(e.next),base+320)
+ let ring=document.createElement('div');ring.className='blast';ring.style.left=pile[0]+'px';ring.style.top=pile[1]+'px'
+ effect(ring,[{scale:'.2',opacity:1},{scale:'2.1',opacity:0}],base+340,710)
+ setTimeout(()=>tone(115),base+340)
+ }
+ if(e.transfers.length){
+ const swap=e.c.endsWith('7')
+ pop(swap?'SWAP!':e.dir===1?'↻ ROTATE':'↺ ROTATE',pile,base+370)
+ for(const [a,b] of e.transfers){
+ const n=Math.min(20,s.players[b].count)
+ for(let k=0;k<n;k++)flight(who(a),who(b),base+440+k*Math.min(48,400/n),k,n,null,770)
+ hide(document.querySelector(b===s.me?'.hand':'#seat'+b+' .backs'),base+1250)
+ }
+ }else if('SRXA'.includes(e.c.at(-1)))pop(({S:'SKIP',R:'REVERSE',X:'ENCORE',A:'SWEEP'})[e.c.at(-1)],pile,base+340)
+ }else if(e.draw){
+ const n=Math.min(e.draw,25)
+ if(e.draw>1)pop('+'+e.draw+' CARDS',pile,base)
+ for(let k=0;k<n;k++){
+ const el=e.recipient===s.me?own[own.length-n+k]:null
+ let end=center(el?.getBoundingClientRect())
+ if(!end||end[0]>innerWidth*.83||end[0]<innerWidth*.17)end=who(e.recipient)
+ let delay=base+k*Math.min(125,570/n)
+ flight(deck,end,delay,k,1,null,640)
+ if(el)hide(el,delay+660)
+ }
+ }
+ base+=140
+ }
+}
+
 function render(){
  let {players:p,me:m,host,code,top,rules:r,turn:t,win}=s,h=m===host,lock=h?'':'disabled',mine=m===t
  let html=bar(top?(r.mercy?'No Mercy':'Classic')+' · '+code:'Private room')
@@ -133,7 +236,7 @@ function render(){
  }else if(win){
  html+='<h1>'+esc(win)+' wins!</h1><section><small>FINAL RANKS</small>'+[...p].sort((a,b)=>a.rank-b.rank).map(x=>'<div class=score><b>#'+x.rank+'</b>'+esc(x.name)+(x.out?' · KO':'')+'</div>').join('')+(h?'<button class=go onclick="send(\'reset\')">Play again</button>':'')+'</section>'
  }else{
- let auto=p[m].auto,others=p.map((_,i)=>(m+p.length-1-i)%p.length).slice(0,-1)
+ let auto=p[m].auto,others=p.map((_,i)=>(m+1+i)%p.length).slice(0,-1)
  function tag(j){
  let x=p[j],active=j===t
  return `<div class="tag ${active?'current':''} ${j===m?'self':''}"><strong>${esc(x.name)}</strong>${active&&!x.bot&&!x.auto?'<meter id="clock" min="0" max="30" value="'+s.left/1000+'"></meter>':''}<aside><q></q><em>${x.rank?'#'+x.rank:x.count}</em><small>${x.out?'KO':x.rank?'Finished':x.auto?'BOT · '+x.auto:x.bot?'BOT':j===t?'<output id="seconds"></output>':j===m?'YOU':'Player'}</small></aside></div>`
@@ -154,7 +257,7 @@ function render(){
  })
  if(previous?.top&&previous.top!==top)lastTop=previous.top
  html+=`<button class="card deck" aria-label="Draw" ${mine&&!auto&&!s.forced?'':'disabled'} onclick="send('draw')">DRAW</button>
- <div class=piles style="--dir:${s.dir===1?'normal':'reverse'}"><div class=orbit style="scale:${s.dir} 1"><svg viewBox="0 0 200 200"><defs><linearGradient id=shine><stop stop-color="#ff5010" stop-opacity="0"/><stop offset="1" stop-color="#ffff91"/></linearGradient></defs><g id=arc fill="url(#shine)"><path d="M24 65 Q95 -30 178 55 L185 45 L190 80 L158 66 L169 61 Q100 -8 24 65"/></g><use href="#arc" transform="rotate(180 100 100)"/></svg></div>${lastTop?card(lastTop).replace('card ','card under '):''}${card(top)}</div>
+ <div class=piles style="--dir:normal"><div class=orbit style="scale:${s.dir} 1"><svg viewBox="0 0 200 200"><defs><linearGradient id=shine><stop stop-color="#ff5010" stop-opacity="0"/><stop offset="1" stop-color="#ffff91"/></linearGradient></defs><g id=arc fill="url(#shine)"><path d="M24 65 Q95 -30 178 55 L185 45 L190 80 L158 66 L169 61 Q100 -8 24 65"/></g><use href="#arc" transform="rotate(180 100 100)"/></svg></div>${lastTop?card(lastTop).replace('card ','card under '):''}${card(top)}</div>
  <div class=notice>${mine?(auto?'Bot playing for you':'Your turn'):esc(p[t].name)+'’s turn'} · <b class="${s.color}">${s.color}</b><br>${esc(s.note)}${s.debt?' · Draw '+s.debt:''}</div>${tag(m)}<div class=controls>`
  if(p[m].rank)html+='<b>Rank #'+p[m].rank+' · Watching</b>'
  else if(auto)html+='<button class=go onclick="send(\'resume\')">I’m back</button>'
@@ -169,25 +272,16 @@ function render(){
 
  app.innerHTML=html
  const old=previous;previous=s
- const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches
- function fly(el,from,delay=0){
- if(!motion||!from||!el)return
- let box=el.getBoundingClientRect()
- el.animate([{transform:'translate('+(from.x+from.width/2-box.x-box.width/2)+'px,'+(from.y+from.height/2-box.y-box.height/2)+'px) rotate(-32deg) scale(.55)',opacity:.15},{transform:'none',opacity:1}],{duration:330,delay,easing:'cubic-bezier(.18,.8,.25,1.12)',fill:'backwards'})
- }
- let deck=document.querySelector('.deck')?.getBoundingClientRect()
+ const motion=localStorage.fx!=='off'
  document.querySelectorAll('.hand button').forEach((el,i)=>{
  let d=(i-(s.hand.length-1)/2)/Math.max(3,s.hand.length/2)
  el.style.setProperty('--tilt',d*9+'deg');el.style.setProperty('--lift',d*d*15+'px')
- if(!old?.top||i>=old.hand.length)fly(el,deck,Math.min(i-(old?.hand?.length||0),10)*50)
+ 
  })
  if(old===s)return
  if(!old?.top&&top||!old||win){if(motion)app.animate([{opacity:0},{opacity:1}],300)}
  if(win&&motion)for(let i=0;i<60;i++){let e=document.createElement('div');e.className=colors[i%4];e.style.cssText='position:fixed;top:-15px;width:9px;height:15px;pointer-events:none;left:'+Math.random()*100+'%';document.body.append(e);e.animate([{transform:'none'},{transform:'translateY(110vh) rotate(740deg)'}],{duration:1600+Math.random()*1400,delay:Math.random()*600}).onfinish=()=>e.remove()}
- if(top&&!win&&old?.top){
- if(s.note.includes(' played ')){fly(document.querySelector('.piles div.card:last-child'),origin||$('seat'+old.turn)?.getBoundingClientRect()||deck);tone(520)}
- else if(s.note.includes(' drew ')){fly($('seat'+old.turn)?.querySelector('u:last-child'),deck);tone(220)}
- }
+ if(motion&&top&&!win){try{animateMove(old)}catch(e){console.error(e.message,e.stack)}}
  origin=null
 }
 async function copyCode(el){try{await navigator.clipboard.writeText(location.origin+"/#"+s.code);el.textContent='Copied!'}catch{prompt('Copy invite link',location.origin+'/#'+s.code)}}
@@ -196,13 +290,16 @@ function rule(key,value){send('rules',{key,value})}
 function play(i){origin=document.querySelectorAll(".hand button")[i].getBoundingClientRect();
  let c=s.hand[i][0],options=c[0]=='*'?colors:c.endsWith('7')&&s.rules.swap&&s.hand.length>1?s.players.map((x,j)=>x.rank||j===s.me?null:j).filter(j=>j!=null):null
  if(!options)return send('play',{i,call:called})
- dlg.innerHTML='<h2>'+(c[0]=='*'?'Choose colour':'Swap with')+'</h2>'
- options.forEach(v=>{let el=document.createElement('button');el.textContent=typeof v=='string'?v:s.players[v].name;el.className=String(v);el.style.color='#181426';el.onclick=()=>{dlg.close();send('play',{i,call:called,color:v,target:v})};dlg.append(el)})
+ dlg.innerHTML='<h2>'+(c[0]=='*'?'Choose colour':'7 · Swap hands with')+'</h2>'
+ options.forEach(v=>{let el=document.createElement('button');el.textContent=typeof v=='string'?v:s.players[v].name+' · '+s.players[v].count+' cards';el.className=String(v);el.style.color='#181426';el.onclick=()=>{dlg.close();send('play',{i,call:called,color:v,target:v})};dlg.append(el)})
  dlg.insertAdjacentHTML('beforeend','<button onclick="dlg.close()">Cancel</button>');dlg.showModal()
 }
 if(location.hash&&s&&location.hash.slice(1)!==s.code)s=null; if(s)send('state');else home()
-setInterval(()=>{if(s)send('state')},500)
+setInterval(()=>{if(s)send('state')},350)
 </script>
+
+
+
 
 
 

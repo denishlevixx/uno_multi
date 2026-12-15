@@ -20,6 +20,23 @@ function take(r,p,n){
 }
 function jump(r,i,c){return r.rules.jump&&!r.debt&&!r.forced&&i!==r.turn&&!r.p[i].rank&&c===r.top&&/[0-9]$/.test(c)}
 function move(r,b,me=r.turn){
+ const before=r.p.map(x=>x.h.length),recipient=b.a==='catch'?r.open:me
+ const c=b.a==='play'?r.p[me].h[b.i]:null
+ applyMove(r,b,me)
+ let transfers=[]
+ if(c?.endsWith('7')&&r.rules.swap&&!r.p[me].rank){
+ transfers=[[me,b.target],[b.target,me]]
+ }
+ if(c?.endsWith('0')&&r.rules.rotate&&!r.win){
+ let ids=r.p.map((x,i)=>x.rank?null:i).filter(i=>i!==null)
+ transfers=ids.map((id,i)=>[id,ids[(i+r.dir+ids.length)%ids.length]])
+ }
+ const draw=c?0:r.p[recipient].h.length-before[recipient]
+ const fx={id:r.rev+1,actor:me,c,recipient,draw,transfers,debt:r.debt,next:r.turn,dir:r.dir}
+ r.events=[...(r.events||[]),fx].slice(-6)
+}
+
+function applyMove(r,b,me=r.turn){
  let p=r.p[me],h=p.h,c=h[b.i],v=c?.at(-1)
  if(b.a=='catch'){
  let q=r.p[r.open];check(q&&q!==p&&!p.rank&&!q.rank)
@@ -30,10 +47,10 @@ function move(r,b,me=r.turn){
  if(b.a=='draw'){
  check(me===r.turn&&!r.forced)
  r.open=null
- let n=r.debt||1,penalty=r.debt
+ let initial=h.length,n=r.debt||1,penalty=r.debt
  take(r,p,n)
  while(!penalty&&r.rules.until&&!p.rank&&!legal(r,h.at(-1))&&n<100){take(r,p,1);n++}
- r.note=p.name+' drew '+n
+ r.note=p.name+' drew '+(h.length-initial)
  r.debt=0
  if(!penalty&&!p.rank&&(r.rules.until||r.rules.force)&&legal(r,h.at(-1))){r.forced=true;r.note+=' · play drawn card'}
  else if(!r.win)advance(r)
@@ -51,7 +68,7 @@ function move(r,b,me=r.turn){
  if(r.win)return
  if(!p.rank&&v=='7'&&r.rules.swap){let q=r.p[b.target];p.h=q.h;q.h=h;r.note+=' · swapped with '+q.name}
  if(v=='0'&&r.rules.rotate){let a=active(r),hands=a.map(x=>x.h);a.forEach((x,i)=>x.h=hands[(i-r.dir+a.length)%a.length]);r.note+=' · hands rotated'}
- if(p.h.length===1&&r.rules.call&&!b.call&&!p.bot)r.open=me
+ if(h.length===1&&p.h===h&&r.rules.call&&!b.call&&!p.bot)r.open=me
  if(v=='R')r.dir*=-1
  if(power[v]){r.min=power[v];r.debt+=r.min}
  if(v!='X'||p.rank)advance(r,v=='S'||v=='R'&&active(r).length===2&&!p.rank?2:1)
@@ -65,8 +82,8 @@ function update(r,newTurn=true){
  if(p.bot||p.auto){
  r.timer=setTimeout(()=>{
  let h=p.h,i=r.forced?h.length-1:h.findIndex(c=>legal(r,c))
- move(r,{a:i<0?'draw':'play',i,color:pick(colors),call:true,target:r.p.findIndex((x,j)=>!x.rank&&j!==r.turn)});update(r)
- },850)}
+ move(r,{a:i<0?'draw':'play',i,color:pick(colors),call:true,target:pick(r.p.map((x,j)=>!x.rank&&j!==r.turn?j:null).filter(j=>j!==null))});update(r)
+ },r.events?.at(-1)?.transfers.length?1850:1350)}
 }
 setInterval(()=>{
  for(const r of rooms.values()){
@@ -85,7 +102,7 @@ function action(b){
  let {a,code,id}=b,r=rooms.get(code)
  if(a=='create'){
  do{code=crypto.randomBytes(3).toString('hex').toUpperCase()}while(rooms.has(code))
- r={p:[],rev:0,rules:{size:7,stack:true,swap:false,rotate:false,until:false,force:false,jump:false,call:true,mercy:false}}
+ r={p:[],rev:0,rules:{size:7,stack:true,swap:true,rotate:true,until:false,force:false,jump:false,call:true,mercy:false}}
  rooms.set(code,r)
  }
  check(r,'Room expired or wrong code')
@@ -119,12 +136,12 @@ function action(b){
  if(a=='rules'){
  check(Object.hasOwn(r.rules,b.key))
  check(b.key=='size'?[3,5,7,9,12].includes(b.value):typeof b.value=='boolean')
- r.rules[b.key]=b.value; if(b.key=="mercy")Object.assign(r.rules,{stack:true,swap:b.value,rotate:b.value,until:b.value})
+ r.rules[b.key]=b.value; if(b.key=="mercy")Object.assign(r.rules,{stack:true,swap:true,rotate:true,until:b.value})
  }else{
  check(P.length>=2,'Invite someone or add a bot')
  P.forEach(x=>x.h=Array.from({length:r.rules.size},()=>deal(r)))
  let color=pick(colors)
- Object.assign(r,{first:1,last:P.length,forced:false,open:null,turn:0,dir:1,top:color+crypto.randomInt(10),color,debt:0,penalty:false,note:'Match colour or symbol'})
+ Object.assign(r,{events:[],first:1,last:P.length,forced:false,open:null,turn:0,dir:1,top:color+crypto.randomInt(10),color,debt:0,penalty:false,note:'Match colour or symbol'})
  }}
  }else if(a!='state'){
  check(!player.auto&&r.top&&!r.win&&r.rev===b.rev)
@@ -135,7 +152,7 @@ function action(b){
  let me=P.findIndex(x=>x.id===id)
  if(me<0)return {}
  let {rev,rules,turn,top,color,debt,win,note,dir}=r
- return {left:Math.max(0,30000-Date.now()+r.started),open:r.open,forced:r.forced,code,id,me,host:P.findIndex(x=>!x.bot),rev,rules,turn,top,color,debt,win,note,dir,players:P.map(x=>({name:x.name,bot:x.bot,auto:x.auto,rank:x.rank,out:x.out,count:x.h.length})),hand:P[me].h.map((c,i)=>[c,!!top&&!win&&(turn===me&&(!r.forced||i===P[me].h.length-1)&&legal(r,c)||jump(r,me,c))])}
+ return {events:(r.events||[]).filter(e=>e.id>(b.rev||0)),left:Math.max(0,30000-Date.now()+r.started),open:r.open,forced:r.forced,code,id,me,host:P.findIndex(x=>!x.bot),rev,rules,turn,top,color,debt,win,note,dir,players:P.map(x=>({name:x.name,bot:x.bot,auto:x.auto,rank:x.rank,out:x.out,count:x.h.length})),hand:P[me].h.map((c,i)=>[c,!!top&&!win&&(turn===me&&(!r.forced||i===P[me].h.length-1)&&legal(r,c)||jump(r,me,c))])}
 }
 setInterval(()=>{for(let [k,r] of rooms)if(Date.now()-r.time>7200000)rooms.delete(k)},60000).unref()
 const port=Number(process.env.PORT||4174)
@@ -148,5 +165,6 @@ http.createServer(async(req,res)=>{
  res.end(JSON.stringify(action(JSON.parse(s))))
  }catch(e){res.end(JSON.stringify({error:e.message}))}
 }).listen(port,'0.0.0.0',()=>{console.log('http://localhost:'+port);for(let x of Object.values(require('os').networkInterfaces()).flat())if(!x.internal&&x.family=='IPv4')console.log('Wi-Fi: http://'+x.address+':'+port)})
+
 
 
