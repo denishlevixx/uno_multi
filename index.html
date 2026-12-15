@@ -105,7 +105,16 @@ body.match{background:radial-gradient(ellipse at 50% 55%,#c71921 0,#930819 48%,#
 .board .face.wild .pip{font-size:20cqw}
 .board .face>.glyph{transform:scale(.89,1.1) rotate(-3deg)}
 .board .face.wild>.glyph{transform:scale(.78,.9) rotate(-8deg)}
-.board .face.wild .pip{z-index:2}</style>
+.board .face.wild .pip{z-index:2}.board .trade{cursor:pointer;touch-action:manipulation;z-index:3}
+.board .trade .tag strong{background:linear-gradient(110deg,#007a79,#034859);box-shadow:0 0 0 2px #74ffea,0 0 16px #00d4c5}
+.board .trade .backs{filter:drop-shadow(0 0 5px #5bffeb)}
+.board .trade:hover .backs,.board .trade:focus-visible .backs{filter:drop-shadow(0 0 10px #fff);scale:1.06}
+.board .choosing .trade:focus-visible{outline:2px solid white}
+.board.choosing .notice{top:54%;width:max-content;max-width:43vw;transform:translate(-50%,-50%);background:#220b19f5;border:1px solid #74ffea;padding:9px;z-index:5}
+.board.choosing .notice button{padding:5px 12px;font-size:13px;box-shadow:none;margin-bottom:0}
+.board .hand .chosen{outline:3px solid #74ffea;transform:translateY(-2vh);z-index:4}
+.board.choosing .deck{pointer-events:none;opacity:.35}
+@media(max-width:600px){.board.choosing .notice{max-width:36vw;font-size:11px;padding:5px}}</style>
 <main><div id="app"></div><p id="err" role=alert></p></main><dialog id="pick"></dialog>
 <script>
 const $=x=>document.getElementById(x),app=$('app'),dlg=$('pick'),colors=['sky','mint','coral','gold']
@@ -284,7 +293,7 @@ function animateMove(old){
  }
 }
 
-function render(){
+function render(){ if(cancelSwap)cancelSwap()
  let {players:p,me:m,host,code,top,rules:r,turn:t,win}=s,h=m===host,lock=h?'':'disabled',mine=m===t
  let html=bar(top?(r.mercy?'No Mercy':'Classic')+' · '+code:'Private room')
  function seat(x,j){
@@ -318,7 +327,7 @@ function render(){
  html+=`<div class=rival id="seat${j}" style="--x:${x}%;--y:${y}%;--mobile:${mobile}%;--angle:${u*21}deg">${tag(j)}<div class=backs>${p[j].rank?'':'<u>RUSH</u>'.repeat(Math.min(7,p[j].count))}</div></div>`
  })
  if(previous?.top&&previous.top!==top)lastTop=previous.top
- html+=`<button class="card deck" aria-label="Draw" ${mine&&!auto&&!s.forced?'':'disabled'} onclick="send('draw')">DRAW</button>
+ html+=`<button class="card deck" aria-label="Draw" ${mine&&!auto&&!s.forced?'':'disabled'} onclick="if(!cancelSwap)send('draw')">DRAW</button>
  <div class=piles style="--dir:normal"><div class=orbit style="scale:${s.dir} 1"><svg viewBox="0 0 200 200"><defs><linearGradient id=shine><stop stop-color="#ff5010" stop-opacity="0"/><stop offset="1" stop-color="#ffff91"/></linearGradient></defs><g id=arc fill="url(#shine)"><path d="M24 65 Q95 -30 178 55 L185 45 L190 80 L158 66 L169 61 Q100 -8 24 65"/></g><use href="#arc" transform="rotate(180 100 100)"/></svg></div>${lastTop?card(lastTop).replace('card ','card under '):''}${card(top)}</div>
  <div class=notice>${mine?(auto?'Bot playing for you':'Your turn'):esc(p[t].name)+'’s turn'} · <b class="${s.color}">${s.color}</b><br>${esc(s.note)}${s.debt?' · Draw '+s.debt:''}</div>${tag(m)}<div class=controls>`
  if(p[m].rank)html+='<b>Rank #'+p[m].rank+' · Watching</b>'
@@ -349,16 +358,62 @@ function render(){
 async function copyCode(el){try{await navigator.clipboard.writeText(location.origin+"/#"+s.code);el.textContent='Copied!'}catch{prompt('Copy invite link',location.origin+'/#'+s.code)}}
 
 function rule(key,value){send('rules',{key,value})}
-function play(i){origin=document.querySelectorAll(".hand button")[i].getBoundingClientRect();
- let c=s.hand[i][0],options=c[0]=='*'?colors:c.endsWith('7')&&s.rules.swap&&s.hand.length>1?s.players.map((x,j)=>x.rank||j===s.me?null:j).filter(j=>j!=null):null
- if(!options)return send('play',{i,call:called})
- dlg.innerHTML='<h2>'+(c[0]=='*'?'Choose colour':'7 · Swap hands with')+'</h2>'
- options.forEach(v=>{let el=document.createElement('button');el.textContent=typeof v=='string'?v:s.players[v].name+' · '+s.players[v].count+' cards';el.className=String(v);el.style.color='#181426';el.onclick=()=>{dlg.close();send('play',{i,call:called,color:v,target:v})};dlg.append(el)})
+let cancelSwap=null
+function selectOpponent(i){
+ const state=s, board=document.querySelector('.board'),notice=board.querySelector('.notice')
+ const selected=board.querySelectorAll('.hand button')[i]
+ const saved=notice.innerHTML
+ const listeners=new AbortController(),opt={signal:listeners.signal}
+ board.classList.add('choosing')
+ selected.classList.add('chosen')
+ notice.innerHTML='<div role="status">Tap a name or cards to swap</div><button type="button">Cancel</button>'
+ const targets=[]
+ function clear(){
+ listeners.abort()
+ board.classList.remove('choosing')
+ selected.classList.remove('chosen')
+ notice.innerHTML=saved
+ for(const seat of targets){
+ seat.classList.remove('trade')
+ for(const attr of ['role','tabindex','aria-label'])seat.removeAttribute(attr)
+ }
+ cancelSwap=null
+ }
+ cancelSwap=()=>{clear();origin=null;selected.focus({preventScroll:true})}
+ notice.querySelector('button').onclick=cancelSwap
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.open)cancelSwap()},opt)
+ s.players.forEach((p,j)=>{
+ if(p.rank||j===s.me)return
+ const seat=$('seat'+j)
+ targets.push(seat)
+ seat.classList.add('trade')
+ seat.tabIndex=0
+ seat.setAttribute('role','button')
+ seat.setAttribute('aria-label','Swap with '+p.name+' · '+p.count+' cards')
+ function choose(){
+ if(state!==s||!cancelSwap)return
+ clear()
+ send('play',{i,call:called,target:j})
+ }
+ seat.addEventListener('click',choose,opt)
+ seat.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}},opt)
+ })
+}
+function play(i){
+ if(cancelSwap){const same=document.querySelectorAll('.hand button')[i].classList.contains('chosen');cancelSwap();if(same)return}
+ origin=document.querySelectorAll(".hand button")[i].getBoundingClientRect()
+ const c=s.hand[i][0]
+ if(c.endsWith('7')&&s.rules.swap&&s.hand.length>1)return selectOpponent(i)
+ if(c[0]!=='*')return send('play',{i,call:called})
+ dlg.innerHTML='<h2>Choose colour</h2>'
+ colors.forEach(v=>{let el=document.createElement('button');el.textContent=v;el.className=v;el.style.color='#181426';el.onclick=()=>{dlg.close();send('play',{i,call:called,color:v})};dlg.append(el)})
  dlg.insertAdjacentHTML('beforeend','<button onclick="dlg.close()">Cancel</button>');dlg.showModal()
 }
+
 if(location.hash&&s&&location.hash.slice(1)!==s.code)s=null; if(s)send('state');else home()
 setInterval(()=>{if(s)send('state')},350)
 </script>
+
 
 
 
