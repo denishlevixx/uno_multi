@@ -59,6 +59,7 @@ body.match{background:radial-gradient(ellipse at 50% 52%,#bc0806,#770202 66%,#49
 @media(min-aspect-ratio:5/4){.crowded .deck{left:23%;top:43%}.crowded .rival .tag{margin-top:14px}}
 @media(max-aspect-ratio:5/4){.crowded .rival{gap:1px}.crowded .notice{top:39%}}
 @media(prefers-reduced-motion:reduce){.orbit svg{animation:none}}
+.guest{max-width:375px;margin:12px auto}.guest label{background:none;justify-content:center;margin:0;padding:3px;color:#ffe56a;font-size:16px}.guest>div{display:flex;align-items:center;justify-content:center}.guest input,.guest #nick{width:58%;text-align:center;border:2px solid #fff8;padding:11px}.guest button{font-size:14px;padding:12px 9px}dialog #room{width:55%;text-align:center;text-transform:uppercase}
 </style>
 <main><div id="app"></div><p id="err" role=alert></p></main><dialog id="pick"></dialog>
 <script>
@@ -100,17 +101,23 @@ function bar(title){return `<header><nav><button aria-label="Menu" onclick="menu
 function menu(){popup('<h2>Rush Club</h2><button onclick="help()">How to play</button>'+(s?.top&&!s.win&&s.host===s.me?'<button onclick="if(confirm(\'End this round for everyone?\'))send(\'reset\')">End round</button>':''))}
 function home(){document.body.classList.remove('match');
  const paths=['M12 12h29v40H12z M28 32h29m-9-9 9 9-9 9','M21 27a10 10 0 1 0 0-20 10 10 0 1 0 0 20 M5 53q0-19 16-19t16 19 M48 19v20m-10-10h20','M8 16h48v38H8z M32 16V6 M21 31v4m22-4v4M25 44h14']
- app.innerHTML=bar('Main menu')+`<div class=enter><h1>RUSH <b>CLUB</b></h1><input id=nick maxlength=16 placeholder="Your nickname" aria-label="Nickname"><div class=tiles>${['Join room','Create room','Quick play'].map((x,i)=>`<button class=tile onclick="startMenu(${i})" style="--angle:${(i-1)*9}deg;--delay:-${i}s"><svg viewBox="0 0 64 64"><path d="${paths[i]}"/></svg>${x}</button>`).join('')}</div><p>2–8 players &nbsp; • &nbsp; Quick play with bots</p><button onclick="help()">How to play</button></div>`
- $('nick').value=localStorage.nickname||''
+ app.innerHTML=bar('Main menu')+`<div class=enter><h1>RUSH <b>CLUB</b></h1>${guestFields("nick")}<div class=tiles>${['Join room','Create room','Quick play'].map((x,i)=>`<button class=tile onclick="startMenu(${i})" style="--angle:${(i-1)*9}deg;--delay:-${i}s"><svg viewBox="0 0 64 64"><path d="${paths[i]}"/></svg>${x}</button>`).join('')}</div><p>2–8 players &nbsp; • &nbsp; Quick play with bots</p><button onclick="help()">How to play</button></div>`
+ $('nick').value=localStorage.nickname||randomGuest()
  if(/^#[A-F0-9]{6}$/i.test(location.hash))startMenu(0)
 }
-function nickname(){return localStorage.nickname=$('nick').value.trim()||'Player '+Math.floor(Math.random()*999)}
+function randomGuest(){return 'Guest '+(1000+Math.floor(Math.random()*9000))}
+function guestName(id){$(id).value=randomGuest();$(id).focus();$(id).select()}
+function nickname(){return localStorage.nickname=$('nick').value.trim()||randomGuest()}
+function guestFields(id){
+ return `<div class=guest><label for="${id}">Play as guest</label><div><input id="${id}" maxlength=16 placeholder="Enter your name" autocomplete="nickname"><button type=button onclick="guestName('${id}')" aria-label="Generate guest name">⚄ Random</button></div></div>`
+}
+
 async function startMenu(i){
- if(!i){popup('<h2>Join a room</h2><input id=room placeholder="Room code" maxlength=6><button class=go onclick="join()">Join</button>');$('room').value=location.hash.slice(1);return}
+ if(!i){popup('<h2>Join a room</h2>'+guestFields('joinNick')+'<input id=room placeholder="Room code" maxlength=6><button class=go onclick="join()">Join</button>');$('room').value=location.hash.slice(1);return}
  await send('create',{name:nickname()})
  if(i===2&&s){for(let i=0;i<4;i++)await send('bot');await send('start')}
 }
-function join(){let code=$('room').value.trim().toUpperCase();dlg.close();send('join',{code,name:nickname()})}
+function join(){$('nick').value=$('joinNick').value;let code=$('room').value.trim().toUpperCase();dlg.close();send('join',{code,name:nickname()})}
 const labels={mercy:'No Mercy · Club edition',stack:'Stack draw cards',swap:'7 · Swap hands',rotate:'0 · Rotate hands',until:'Draw until match + play',force:'Play a matching draw',jump:'Jump in · same colour & number',call:'Call LAST or risk +2'}
 function render(){
  let {players:p,me:m,host,code,top,rules:r,turn:t,win}=s,h=m===host,lock=h?'':'disabled',mine=m===t
@@ -196,6 +203,8 @@ function play(i){origin=document.querySelectorAll(".hand button")[i].getBounding
 if(location.hash&&s&&location.hash.slice(1)!==s.code)s=null; if(s)send('state');else home()
 setInterval(()=>{if(s)send('state')},500)
 </script>
+
+
 
 
 
