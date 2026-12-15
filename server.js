@@ -83,7 +83,7 @@ function update(r,newTurn=true){
  r.timer=setTimeout(()=>{
  let h=p.h,i=r.forced?h.length-1:h.findIndex(c=>legal(r,c))
  move(r,{a:i<0?'draw':'play',i,color:pick(colors),call:true,target:pick(r.p.map((x,j)=>!x.rank&&j!==r.turn?j:null).filter(j=>j!==null))});update(r)
- },r.events?.at(-1)?.transfers.length?1850:1350)}
+ },r.events?.at(-1)?.transfers.length?2800:2150)}
 }
 setInterval(()=>{
  for(const r of rooms.values()){
@@ -165,6 +165,7 @@ http.createServer(async(req,res)=>{
  res.end(JSON.stringify(action(JSON.parse(s))))
  }catch(e){res.end(JSON.stringify({error:e.message}))}
 }).listen(port,'0.0.0.0',()=>{console.log('http://localhost:'+port);for(let x of Object.values(require('os').networkInterfaces()).flat())if(!x.internal&&x.family=='IPv4')console.log('Wi-Fi: http://'+x.address+':'+port)})
+
 
 
 

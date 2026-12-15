@@ -38,7 +38,7 @@ body.match{background:radial-gradient(ellipse at 50% 52%,#bc0806,#770202 66%,#49
 .board .piles{position:absolute;top:54%;left:50%;transform:translate(-50%,-50%);width:23%;height:27%;pointer-events:none}
 .board .piles:before,.board .card:after{display:none}
 .orbit{width:100%;position:absolute;transform:scaleY(.73);display:grid;place-items:center}
-.orbit svg{width:100%;animation:spin 9s linear infinite;animation-direction:var(--dir)}
+.orbit svg{width:100%;animation:spin 14s linear infinite;animation-direction:var(--dir)}
 .match .deck{position:absolute;left:24%;top:36%;transform:perspective(300px) rotateX(57deg) rotateZ(58deg);width:calc(var(--unit)*5.6);font-size:calc(var(--unit)*1.45);border-radius:7px;box-shadow:5px 4px white,12px 9px #edc9c9;z-index:2}
 .match .deck:enabled:hover{translate:0 -7px}.deck:after{display:none}
 .board .piles .card{position:absolute;width:calc(var(--unit)*5.4);font-size:calc(var(--unit)*2.2);border-radius:8px;transform:scaleY(.73) rotate(62deg);rotate:0}
@@ -78,17 +78,79 @@ body.match{background:radial-gradient(ellipse at 50% 55%,#c71921 0,#930819 48%,#
 .board .rival:nth-child(even) q{filter:hue-rotate(195deg)}
 @media(max-aspect-ratio:5/4){.board .notice{font-size:12px;padding:4px 8px}.board .hand .card{font-size:6vw}}
 @media(prefers-reduced-motion:reduce){.board .orbit svg{animation:none}}
-@media(max-width:490px){.match header strong{max-width:100px;font-size:10px}.match header button{padding:5px;margin:1px}.match header{flex-wrap:nowrap}}</style>
+@media(max-width:490px){.match header strong{max-width:100px;font-size:10px}.match header button{padding:5px;margin:1px}.match header{flex-wrap:nowrap}}.board .card.face,.flight .card.face{background-image:linear-gradient(155deg,#fff2,transparent 46%,#0001);border:clamp(3px,.48vw,9px) solid white;border-radius:clamp(6px,.86vw,16px);container-type:inline-size;overflow:hidden;padding:0}
+.board .face.sky,.flight .face.sky{background-color:#0098f5}.board .face.coral,.flight .face.coral{background-color:#f42734}.board .face.gold,.flight .face.gold{background-color:#ffce05}.board .face.mint,.flight .face.mint{background-color:#32bf21}.board .face.wild,.flight .face.wild{background:#070709}
+.board .card.face:not(.deck):after,.flight .card.face:after,.card.face:before{display:none}
+.glyph{display:block;width:100%;height:auto;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 0 #0003)}
+.face>.glyph{transform:scale(.96,1.16) rotate(-4deg)}
+.pip{position:absolute;left:1%;top:2%;width:29%;font:1000 22cqw/1 system-ui;text-align:left;white-space:nowrap;color:white;letter-spacing:-.09em;-webkit-text-stroke:.6px #111}
+.pip.end{inset:auto 1% 2% auto;transform:rotate(180deg)}
+.board .hand .card.face{margin-inline:calc(var(--unit)*-.34)}
+.board .hand .card.face:disabled{filter:brightness(.51)}
+.board .hand .card.face:enabled{box-shadow:0 4px 0 #52141e,0 0 10px #ffef8e}
+.board .tag.current strong{background:linear-gradient(110deg,#ffaf00,#ffe470);color:#3d1901;border:2px solid #fff5af;box-shadow:0 0 8px #fff79a,0 0 24px #ffb200;animation:turnLight 1.25s ease-in-out infinite alternate}
+.current:before{content:'▶ TURN';position:absolute;bottom:100%;left:0;color:#fff5a6;font:1000 clamp(10px,.82vw,15px) system-ui;text-shadow:0 1px 3px #441404;letter-spacing:1px}
+.current.self:before{content:'▶ YOUR TURN'}
+.rival:has(.current) .backs,.board:has(.self.current) .hand{filter:drop-shadow(0 0 4px #fff88f) drop-shadow(0 0 10px #ffb000);animation:turnLight 1.25s ease-in-out infinite alternate}
+@keyframes turnLight{to{filter:drop-shadow(0 0 6px #fff3b3) drop-shadow(0 0 15px #ffaa00)}}
+.board .hand{scrollbar-color:#ffda62 #4a021e}
+.board .hand .card.face:enabled:hover{z-index:12}
+@media(max-aspect-ratio:5/4){.board .hand .card.face{margin-inline:-2vw}.board .tag.current strong{padding:2px 3px}.board .hand{bottom:1.5%}.current:before{font-size:9px}}
+@media(max-height:550px){.current:not(.self):before{display:none}}
+@media(prefers-reduced-motion:reduce){.board .tag.current strong,.rival:has(.current) .backs,.board:has(.self.current) .hand{animation:none}}
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:5/4){
+.board .hand .card.face{width:12vw;margin-inline:-.6vw}
+.board .self{bottom:25%}.board .controls{bottom:25%}
+}
+.board .face.wild .pip{font-size:20cqw}
+.board .face>.glyph{transform:scale(.89,1.1) rotate(-3deg)}
+.board .face.wild>.glyph{transform:scale(.78,.9) rotate(-8deg)}
+.board .face.wild .pip{z-index:2}</style>
 <main><div id="app"></div><p id="err" role=alert></p></main><dialog id="pick"></dialog>
 <script>
 const $=x=>document.getElementById(x),app=$('app'),dlg=$('pick'),colors=['sky','mint','coral','gold']
 let s=JSON.parse(sessionStorage.club||'null'),called=false,busy=false
 const esc=x=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const names={D:'+2',F:'+4',H:'+6',T:'+10',R:'↻',S:'⊘',W:'◆',A:'≋',X:'↟'}
+const digits=[
+'M50 17 C17 17 18 84 50 84 C82 84 83 17 50 17Z',
+'M34 30 L50 18 L51 83',
+'M28 32 C36 5 88 16 64 46 L27 81 L73 81',
+'M29 23 Q68 7 69 30 Q70 47 46 48 Q73 45 72 65 Q69 94 28 78',
+'M61 84 L62 17 L22 61 L78 60',
+'M70 19 L33 18 L30 47 Q72 33 71 64 Q66 95 27 78',
+'M67 16 Q30 25 29 61 C29 93 73 89 72 61 C71 39 40 38 30 56',
+'M26 19 L74 20 Q47 52 41 83',
+'M49 48 C21 42 26 15 51 16 C76 17 75 41 49 48 C15 54 23 85 50 84 C79 83 80 55 49 48Z',
+'M33 83 Q70 74 71 38 C71 6 27 10 28 38 C29 60 60 61 70 43'
+]
+function symbol(v){
+ const ink='#15151d'
+ let art=''
+ if(digits[v]){
+ const d=digits[v]+('69'.includes(v)?' M40 95H61':'')
+ art=[18,12].map(w=>`<path d="${d}" stroke="${w===18?ink:'white'}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('')
+ }else if('WFHTD'.includes(v)){
+ let hues=['#fc3136','#008cf9','#ffe421','#50cc21']
+ if(v==='W')art='<rect x="12" y="12" width="76" height="76" rx="14" fill="white"/>'+hues.map((f,j)=>`<rect x="${17+33*(j%2)}" y="${17+33*Math.floor(j/2)}" width="33" height="33" rx="5" fill="${f}"/>`).join('')
+ else{
+ let n=v==='D'?2:4
+ art=Array.from({length:n},(_,j)=>`<rect x="${n===2?20+j*20:5+j*17}" y="${n===2?31-j*14:34-j*6}" width="35" height="51" rx="7" fill="${n===2?'white':hues[j]}" stroke="${n===2?ink:'white'}" stroke-width="4"/>`).join('')
+ if('HT'.includes(v))art+='<text x="50" y="92" text-anchor="middle" font-size="30" font-weight="1000" fill="white">'+names[v]+'</text>'
+ }
+ }else{
+ const d={R:'M12 49V36Q12 20 30 20H57V8L86 30 57 51V39H34Q21 39 12 49Z M88 51V64Q88 80 70 80H43V92L14 70 43 49V61H66Q79 61 88 51Z',S:'M50 9a41 41 0 1 0 .1 0 M24 58 A27 27 0 0 1 60 25Z M76 42 A27 27 0 0 1 40 75Z',A:'M18 22H46V82H18Z M51 17H78V77H51Z M10 51L85 29 90 43 14 65Z',X:'M15 44L50 9 85 44 73 55 50 32 27 55Z M15 79L50 44 85 79 73 90 50 67 27 90Z'}[v]
+ art=`<path d="${d}" fill-rule="evenodd" fill="white" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`
+ }
+ return '<svg class="glyph" aria-hidden="true" viewBox="0 0 100 100">'+art+'</svg>'
+}
 function card(c,i,ok){
  let v=c.at(-1),x=names[v]||v,k=c[0]=='*'?'wild':c.slice(0,-1),tag=i==null?'div':'button'
- return '<'+tag+' class="card '+k+'" data="'+x+'" '+(i==null?'':ok?'onclick="play('+i+')"':'disabled')+'>'+x+'</'+tag+'>'
+ let face=symbol(v),corner='DFHT'.includes(v)?x:face
+ let desc=({W:'Wild',S:'Skip',R:'Reverse',A:'Sweep',X:'Encore'})[v]||x
+ return `<${tag} class="card ${k} face" aria-label="${k} ${desc}" ${i==null?'':ok?'onclick="play('+i+')"':'disabled'}><div class="pip">${corner}</div>${face}<div class="pip end">${corner}</div></${tag}>`
 }
+
 async function send(a,data={}){
  if(busy&&a=='state')return
  if(a!='state')$('err').textContent=''
@@ -144,16 +206,16 @@ function animateMove(old){
  const pile=at('.piles'),deck=at('.deck')
  if(!pile||!deck)return
  const who=j=>j===s.me?at('.hand'):at('#seat'+j+' .backs')||at('#seat'+j)
- if(old?.top&&s.events?.length)document.querySelectorAll('.flight,.impact,.blast').forEach(el=>el.remove())
+ if(old?.top&&s.events?.length)document.querySelectorAll('.flight.dealing').forEach(el=>el.remove())
  function effect(el,frames,delay,duration){
  document.body.append(el)
- const a=el.animate(frames,{duration,delay,fill:'both',easing:'cubic-bezier(.2,.66,.32,1)'})
+ const a=el.animate(frames,{duration:duration*1.45,delay:delay*1.45,fill:'both',easing:'cubic-bezier(.2,.66,.32,1)'})
  a.onfinish=()=>el.remove()
  }
  function flight(from,to,delay,index=0,total=1,face=null,duration=600){
  if(!from||!to)return
  let el=document.createElement('div')
- el.className='flight'
+ el.className=old?.top?'flight':'flight dealing'
  if(face)el.innerHTML=card(face)
  else el.innerHTML='<div class="backface">RUSH</div>'
  const dx=to[0]-from[0],dy=to[1]-from[1],dist=Math.max(1,Math.hypot(dx,dy))
@@ -164,7 +226,7 @@ function animateMove(old){
  {transform:pose(from[0]+dx*.46-dy/dist*bend+fan,from[1]+dy*.46+dx/dist*bend,fan*.52,1.12,face?0:48),opacity:1,offset:.46},
  {transform:pose(to[0]+fan,to[1],face?62:fan*.23,.8,0),opacity:1,offset:.94},
  {transform:pose(to[0]+fan,to[1],0,.62,0),opacity:0}],delay,duration)
- if(index%3===0&&total<=12)setTimeout(()=>tone(245+index*22),delay)
+ if(index%3===0&&total<=12)setTimeout(()=>tone(245+index*22),delay*1.45)
  }
  function pop(text,pos,delay=0){
  if(!pos)return
@@ -172,7 +234,7 @@ function animateMove(old){
  el.style.left=Math.max(70,Math.min(innerWidth-70,pos[0]))+'px';el.style.top=Math.max(65,pos[1]-30)+'px'
  effect(el,[{scale:'.2',opacity:0,rotate:'-14deg'},{scale:'1.19',opacity:1,offset:.22},{scale:'1',opacity:1,offset:.68},{translate:'0 -42px',opacity:0}],delay,1080)
  }
- function hide(el,ms){if(el)el.animate([{opacity:0},{opacity:0,offset:.85},{opacity:1}],{duration:ms})}
+ function hide(el,ms){if(el)el.animate([{opacity:0},{opacity:0,offset:.85},{opacity:1}],{duration:ms*1.45})}
  const own=document.querySelectorAll('.hand .card')
  if(!old?.top){
  s.players.forEach((p,j)=>{
@@ -195,7 +257,7 @@ function animateMove(old){
  pop('+'+e.debt,who(e.next),base+320)
  let ring=document.createElement('div');ring.className='blast';ring.style.left=pile[0]+'px';ring.style.top=pile[1]+'px'
  effect(ring,[{scale:'.2',opacity:1},{scale:'2.1',opacity:0}],base+340,710)
- setTimeout(()=>tone(115),base+340)
+ setTimeout(()=>tone(115),(base+340)*1.45)
  }
  if(e.transfers.length){
  const swap=e.c.endsWith('7')
@@ -297,6 +359,9 @@ function play(i){origin=document.querySelectorAll(".hand button")[i].getBounding
 if(location.hash&&s&&location.hash.slice(1)!==s.code)s=null; if(s)send('state');else home()
 setInterval(()=>{if(s)send('state')},350)
 </script>
+
+
+
 
 
 
